@@ -1,0 +1,28 @@
+{
+  "name": "tc-web-db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TC DB - a browser app to visualize and operate databases (PGlite / SQLite)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check:dist": "node scripts/check-dist.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "@electric-sql/pglite-tools": "^0.2.0",
+    "sql.js": "~1.12.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/sql.js": "^1.4.9",
+    "typescript": "^5.7.0",
+    "vite": "^6.0.0",
+    "vite-plugin-pwa": "^1.0.0",
+    "vitest": "^3.0.0"
+  }
+}

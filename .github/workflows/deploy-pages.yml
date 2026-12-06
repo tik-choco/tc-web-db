@@ -1,0 +1,68 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+      - name: Deploy to GitHub Pages (attempt 1)
+        id: deployment_1
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Deploy to GitHub Pages (attempt 2)
+        id: deployment_2
+        if: steps.deployment_1.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Deploy to GitHub Pages (attempt 3)
+        id: deployment_3
+        if: steps.deployment_2.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+
+      - name: Expose page URL
+        id: deployment
+        if: always()
+        run: |
+          url="${{ steps.deployment_1.outputs.page_url }}"
+          if [ -z "$url" ]; then url="${{ steps.deployment_2.outputs.page_url }}"; fi
+          if [ -z "$url" ]; then url="${{ steps.deployment_3.outputs.page_url }}"; fi
+          echo "page_url=$url" >> "$GITHUB_OUTPUT"
