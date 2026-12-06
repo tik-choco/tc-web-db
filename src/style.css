@@ -1,0 +1,324 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f7f8fa, #111418);
+  --panel: light-dark(#ffffff, #1a1f26);
+  --text: light-dark(#1b1f24, #e6e9ee);
+  --muted: light-dark(#5b6470, #9aa4b2);
+  --line: light-dark(#d6dae0, #333b46);
+  --accent: light-dark(#0b62c4, #5ab0ff);
+  --danger: light-dark(#b3261e, #ff8a80);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  font: 14px/1.5 system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+
+header,
+.toolbar,
+[role='tablist'],
+form[role='search'],
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+h1 {
+  margin: 0 auto 0 0;
+  font-size: 18px;
+}
+
+h2 {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+
+button,
+select,
+input,
+textarea,
+.button {
+  font: inherit;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 10px;
+  max-width: 100%;
+}
+
+button,
+select,
+.button {
+  cursor: pointer;
+  min-height: 36px;
+  transition:
+    border-color 160ms var(--ease),
+    background-color 160ms var(--ease),
+    transform 160ms var(--ease);
+}
+
+button:hover:not(:disabled),
+.button:hover {
+  border-color: var(--accent);
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
+
+:focus-visible,
+.button:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+[role='tab'][aria-selected='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.status {
+  margin: 0;
+  min-height: 1.5em;
+  color: var(--muted);
+}
+
+.error {
+  color: var(--danger);
+  white-space: pre-wrap;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+main.enter {
+  animation: enter 240ms var(--ease);
+}
+
+.empty {
+  padding: 48px 12px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.scroll {
+  overflow: auto;
+  max-height: 70vh;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+th,
+td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  white-space: pre-wrap;
+  max-width: 360px;
+  overflow-wrap: anywhere;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  white-space: nowrap;
+}
+
+th button {
+  border: 0;
+  padding: 2px 0;
+  font-weight: 600;
+}
+
+.null {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.row-actions {
+  white-space: nowrap;
+}
+
+.editor {
+  width: 100%;
+  font-family: ui-monospace, monospace;
+  resize: vertical;
+}
+
+.diagram svg {
+  display: block;
+}
+
+.box {
+  cursor: pointer;
+}
+
+.box rect {
+  fill: var(--bg);
+  stroke: var(--line);
+  transition: stroke 160ms var(--ease);
+}
+
+.box:hover rect,
+.box:focus-visible rect {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.box line {
+  stroke: var(--line);
+}
+
+.box text {
+  fill: var(--text);
+  font-size: 12px;
+}
+
+.box .title {
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.box .type {
+  fill: var(--muted);
+}
+
+.box .mark {
+  fill: var(--accent);
+  font-size: 9px;
+}
+
+.edge {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+  animation: draw 600ms var(--ease) both;
+}
+
+dialog {
+  width: min(520px, calc(100vw - 24px));
+  max-height: 85vh;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  animation: enter 200ms var(--ease);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.actions {
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+  margin-bottom: 8px;
+}
+
+.field label {
+  grid-column: 1 / -1;
+}
+
+.field small {
+  color: var(--muted);
+}
+
+.errors {
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  #app {
+    padding: 8px;
+  }
+
+  h1 {
+    flex-basis: 100%;
+  }
+
+  .toolbar > select,
+  form[role='search'],
+  form[role='search'] input {
+    flex: 1 1 100%;
+  }
+
+  /* Prevents iOS from zooming into focused fields. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
