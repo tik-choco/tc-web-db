@@ -29,10 +29,13 @@ TC DB は、データベースの構造を図で確認し、ブラウザ上で�
 
 - 四則演算、`^`、`%`、`&`、比較演算、セル参照 (`A1`、`$A$1`、`Sheet2!A1`、`'売上 2026'!A1:B3`) を使えます。数式の入力中にセルをクリックすると参照を挿入します
 - 関数:
-  - 集計: `SUM` `AVERAGE` `MIN` `MAX` `COUNT` `COUNTA`
-  - 論理: `IF` `IFERROR` `AND` `OR` `NOT`
-  - 数値と文字列: `ROUND` `ABS` `CONCAT` `CONCATENATE` `LEN` `TEXT`
-  - 日付: `TODAY` `NOW` `DATE` `YEAR` `MONTH` `DAY`
+  - 集計: `SUM` `AVERAGE` `MIN` `MAX` `COUNT` `COUNTA` `COUNTBLANK`
+  - 条件集計: `COUNTIF` `COUNTIFS` `SUMIF` `SUMIFS` `AVERAGEIF` `AVERAGEIFS`
+  - 統計・数学: `MEDIAN` `STDEV` `STDEV.S` `STDEV.P` `VAR` `VAR.S` `VAR.P` `PRODUCT` `SUMPRODUCT` `ROUND` `ROUNDUP` `ROUNDDOWN` `INT` `MOD` `ABS` `SQRT` `POWER`
+  - 検索: `VLOOKUP` `HLOOKUP` `INDEX` `MATCH` `XLOOKUP` (完全一致。見つからない時の値を指定可)
+  - 文字列: `CONCAT` `CONCATENATE` `TEXTJOIN` `LEFT` `RIGHT` `MID` `LEN` `TRIM` `UPPER` `LOWER` `SUBSTITUTE` `FIND` `SEARCH` `VALUE` `REPT` `TEXT`
+  - 情報・論理: `IF` `IFS` `IFERROR` `IFNA` `AND` `OR` `NOT` `ISBLANK` `ISNUMBER` `ISTEXT` `ISERROR`
+  - 日付: `TODAY` `NOW` `DATE` `YEAR` `MONTH` `DAY` `HOUR` `MINUTE` `SECOND` `WEEKDAY` (種類 1、2) `EDATE` `EOMONTH` `DATEDIF` (`"Y"` `"M"` `"D"`)
 - 日付の計算はタイムゾーンの影響を受けません。`TODAY` と `NOW` は端末の現地時刻を使います
 
 ### 並べ替え、フィルタ、検索

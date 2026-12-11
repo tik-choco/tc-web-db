@@ -156,6 +156,11 @@ const MAIN_NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const REL_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const PKG_REL_NS = 'http://schemas.openxmlformats.org/package/2006/relationships';
 
+/** Functions newer than Excel 2007 are stored with `_xlfn.`; without it Excel shows #NAME?. */
+const NEWER = /("(?:[^"]|"")*"|'(?:[^']|'')*')|(?<![\w.])(?:CONCAT|IFNA|IFS|STDEV\.[SP]|VAR\.[SP]|TEXTJOIN|XLOOKUP)(?=\()/gi;
+const prefixFunctions = (formula: string): string =>
+  formula.replace(NEWER, (all, quoted?: string) => quoted ?? `_xlfn.${all}`);
+
 export function writeXlsx(wb: Workbook): Uint8Array<ArrayBuffer> {
   const calc = new Calc(wb);
   const files: Record<string, Uint8Array> = {};
@@ -223,7 +228,7 @@ export function writeXlsx(wb: Workbook): Uint8Array<ArrayBuffer> {
             if (raw === '') return `<c ${ref}/>`;
             if (raw.startsWith('=')) {
               const v = calc.value(index, r, c);
-              const f = `<f>${escapeXml(raw.slice(1))}</f>`;
+              const f = `<f>${escapeXml(prefixFunctions(raw.slice(1)))}</f>`;
               if (typeof v === 'number') return `<c ${ref}>${f}<v>${v}</v></c>`;
               if (typeof v === 'boolean') return `<c ${ref} t="b">${f}<v>${v ? 1 : 0}</v></c>`;
               if (v instanceof CellError) return `<c ${ref} t="e">${f}<v>${escapeXml(v.code)}</v></c>`;

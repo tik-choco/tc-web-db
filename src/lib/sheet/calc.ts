@@ -1,23 +1,27 @@
-import { DAY_MS, MAX_SERIAL, parseDateInput, partsFromSerial, serialFromYmd } from './date';
+import { DAY_MS, MAX_SERIAL, partsFromSerial, serialFromYmd } from './date';
 import { FormulaError, parseFormula, type Node, type RefSpan } from './formula';
+import { callLibrary } from './functions';
 import { findSheet, getFormat, getRaw, parseKey, type Sheet, type Workbook } from './model';
-import { formatNumber, formatNumeric, formatText, isoFromSerial } from './numfmt';
+import { formatNumber, formatNumeric, isoFromSerial } from './numfmt';
+import {
+  CellError,
+  NUMBER,
+  compare,
+  display,
+  err,
+  formatValue,
+  isErr,
+  toBool,
+  toNumber,
+  toText,
+  type Arg,
+  type Value,
+} from './values';
 
-export { formatNumber };
+export { CellError, display, formatNumber, formatValue, type Value };
 
-export class CellError {
-  constructor(readonly code: string) {}
-}
-
-/** `null` is an empty cell. */
-export type Value = number | string | boolean | CellError | null;
-
-type Arg = Value | { range: Value[][] };
-
-const err = (code: string): CellError => new CellError(code);
-const isErr = (v: unknown): v is CellError => v instanceof CellError;
-
-const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
+/** Fixed decimal places and nothing else: `0`, `0.0`, `0.00`... */
+const FIXED = /^0(\.0+)?$/;
 
 /** Value of a cell that is not a formula, as typed. */
 export function literal(raw: string): Value {
@@ -29,24 +33,21 @@ export function literal(raw: string): Value {
   return raw;
 }
 
-export function display(v: Value): string {
-  if (v === null) return '';
-  if (typeof v === 'number') return formatNumber(v);
-  if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE';
-  if (isErr(v)) return v.code;
-  return v;
-}
-
-/** A value as shown under a format code. */
-export function formatValue(v: Value, code: string): string {
-  if (typeof v === 'number') return formatNumeric(v, code);
-  if (typeof v === 'string') return formatText(v, code);
-  return display(v);
-}
-
-/** A value as written to CSV and tables: ISO dates, otherwise unrounded and unadorned. */
+/**
+ * A value as written to CSV and tables: ISO dates, otherwise unrounded and
+ * unadorned. A fixed-decimal format keeps its trailing zeros (`7.0`), but only
+ * when the formatted text reads back as exactly the same number.
+ */
 export function exportValue(v: Value, code: string): string {
-  return (typeof v === 'number' && code ? isoFromSerial(v, code) : null) ?? display(v);
+  if (typeof v === 'number' && code) {
+    const date = isoFromSerial(v, code);
+    if (date !== null) return date;
+    if (FIXED.test(code)) {
+      const text = formatNumeric(v, code);
+      if (Number(text) === v) return text;
+    }
+  }
+  return display(v);
 }
 
 /** The wall clock of this machine as a serial number, for TODAY and NOW. */
@@ -54,39 +55,6 @@ function nowSerial(): number {
   const now = Date.now();
   const local = now - new Date(now).getTimezoneOffset() * 60_000;
   return serialFromYmd(1970, 1, 1) + local / DAY_MS;
-}
-
-function toNumber(v: Value): number | CellError {
-  if (v === null) return 0;
-  if (typeof v === 'number') return v;
-  if (typeof v === 'boolean') return v ? 1 : 0;
-  if (isErr(v)) return v;
-  const trimmed = v.trim();
-  if (NUMBER.test(trimmed)) return Number(trimmed);
-  // Text that reads as a date counts as one in calculations, as in Excel.
-  return parseDateInput(trimmed)?.serial ?? err('#VALUE!');
-}
-
-function toBool(v: Value): boolean | CellError {
-  if (v === null) return false;
-  if (typeof v === 'boolean') return v;
-  if (typeof v === 'number') return v !== 0;
-  if (isErr(v)) return v;
-  if (/^true$/i.test(v)) return true;
-  if (/^false$/i.test(v)) return false;
-  return err('#VALUE!');
-}
-
-const toText = (v: Value): string | CellError => (isErr(v) ? v : display(v));
-
-/** Excel orders numbers < text < booleans; text compares case-insensitively. */
-function compare(a: Value, b: Value): number {
-  const rank = (v: Value): number => (typeof v === 'number' ? 0 : typeof v === 'string' ? 1 : 2);
-  if (a === null) a = typeof b === 'string' ? '' : typeof b === 'boolean' ? false : 0;
-  if (b === null) b = typeof a === 'string' ? '' : typeof a === 'boolean' ? false : 0;
-  if (rank(a) !== rank(b)) return rank(a) - rank(b);
-  if (typeof a === 'string') return a.toLowerCase().localeCompare((b as string).toLowerCase());
-  return Number(a) - Number(b);
 }
 
 const astCache = new Map<string, Node | FormulaError>();
@@ -285,7 +253,7 @@ export class Calc {
     });
   }
 
-  private call(name: string, args: Node[], here: number): Value {
+  private call(name: string, args: Node[], here: number): Arg {
     const arg = (i: number): Value => (args[i] ? this.scalar(this.evaluate(args[i], here)) : null);
     const aggregate = (fn: (ns: number[]) => Value): Value => {
       const ns = this.numbers(args, here);
@@ -399,8 +367,14 @@ export class Calc {
         }
         return formatValue(v, code);
       }
-      default:
-        return err('#NAME?');
+      default: {
+        const result = callLibrary(name, args, {
+          evaluate: (node) => this.evaluate(node, here),
+          value: arg,
+          numbers: (nodes) => this.numbers(nodes, here),
+        });
+        return result === undefined ? err('#NAME?') : result;
+      }
     }
   }
 }

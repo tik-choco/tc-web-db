@@ -1,7 +1,7 @@
 /** Moving data between sheets, CSV and database tables. */
 import type { CsvValue } from '../csv';
 import { Calc, CellError, exportValue, literal } from './calc';
-import { getFormat, usedSize, type Rect, type Workbook } from './model';
+import { ensureSize, getFormat, key, setFormat, usedSize, type Rect, type Sheet, type Workbook } from './model';
 
 /** A double keeps 15 significant digits: longer numbers (large ids, say) would be rounded. */
 function losesDigits(text: string): boolean {
@@ -30,6 +30,28 @@ export const rowsToInputs = (columns: string[], rows: CsvValue[][]): string[][] 
   columns.map((c) => asInput(c)),
   ...rows.map((r) => r.map(asInput)),
 ];
+
+/**
+ * The format that keeps the trailing zeros of a loaded decimal such as `7.0` or
+ * `12.30`; `''` for anything else, including text kept as text.
+ */
+export function inputFormat(raw: string): string {
+  const m = /^[+-]?(?:0|[1-9]\d*)\.(\d*0)$/.exec(raw);
+  return m ? `0.${'0'.repeat(m[1]!.length)}` : '';
+}
+
+/** Puts loaded raw inputs into an empty sheet, with the formats that show them as they came. */
+export function fillSheet(sheet: Sheet, inputs: string[][]): void {
+  inputs.forEach((line, r) =>
+    line.forEach((raw, c) => {
+      if (!raw) return;
+      sheet.cells[key(r, c)] = raw;
+      const format = inputFormat(raw);
+      if (format) setFormat(sheet, r, c, format);
+    }),
+  );
+  ensureSize(sheet, inputs.length + 20, inputs.reduce((max, line) => Math.max(max, line.length), 0) + 5);
+}
 
 /** Computed values of an area (the used area by default), dates as ISO text. Blanks become `null`, and errors too unless kept. */
 export function computedRows(wb: Workbook, sheetIndex: number, rect?: Rect, keepErrors = false): CsvValue[][] {

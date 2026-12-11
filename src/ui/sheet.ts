@@ -8,7 +8,7 @@ import { applyReplace, findMatches, planReplace, type Match } from '../lib/sheet
 import { sortRange, sortScope } from '../lib/sheet/sort';
 import { backupFileName, parseBackup, writeBackup } from '../lib/sheet/backup';
 import { Calc, CellError, exportValue } from '../lib/sheet/calc';
-import { computedRows, rowsToInputs } from '../lib/sheet/convert';
+import { computedRows, fillSheet, rowsToInputs } from '../lib/sheet/convert';
 import { TEXT_FORMAT, adjustDecimals } from '../lib/sheet/numfmt';
 import { MAX_ROWS, colName } from '../lib/sheet/formula';
 import {
@@ -48,7 +48,6 @@ import {
   getRaw,
   getSize,
   growTable,
-  key,
   newSheet,
   parseKey,
   parseTsv,
@@ -1324,8 +1323,7 @@ export async function createSheetView(host: SheetHost): Promise<SheetView> {
 
   function sheetFromInputs(target: Workbook, name: string, inputs: string[][]): Sheet {
     const s = newSheet(uniqueSheetName(target, name));
-    inputs.forEach((line, r) => line.forEach((raw, c) => raw && (s.cells[key(r, c)] = raw)));
-    ensureSize(s, inputs.length + 20, inputs.reduce((max, line) => Math.max(max, line.length), 0) + 5);
+    fillSheet(s, inputs);
     return s;
   }
 

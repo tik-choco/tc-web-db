@@ -16,7 +16,8 @@ export interface RefSpan {
 
 export type Node =
   | { k: 'num'; v: number }
-  | { k: 'str'; v: string }
+  /** `omitted` marks an argument left out, as in `F(a,,b)`; it reads as empty text. */
+  | { k: 'str'; v: string; omitted?: boolean }
   | { k: 'bool'; v: boolean }
   | { k: 'err'; v: string }
   | { k: 'ref'; ref: RefSpan }
@@ -222,7 +223,7 @@ export function parseFormula(src: string): Node {
           const args: Node[] = [];
           if (!isOp(')')) {
             for (;;) {
-              args.push(isOp(',') || isOp(')') ? { k: 'str', v: '' } : expression(0));
+              args.push(isOp(',') || isOp(')') ? { k: 'str', v: '', omitted: true } : expression(0));
               if (!isOp(',')) break;
               pos++;
             }
