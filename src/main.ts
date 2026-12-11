@@ -9,6 +9,7 @@ import { importSqlite } from './lib/import-sqlite';
 import { isReadOnly, runSql, type ResultSet } from './lib/query';
 import {
   ReferencedError,
+  allRows,
   browse,
   deleteRow,
   insertRow,
@@ -21,10 +22,11 @@ import {
 import { readSchema, tableKey, type Table } from './lib/schema';
 import { diagramView } from './ui/diagram';
 import { dialog, download, h } from './ui/dom';
+import { createSheetView, type SheetView } from './ui/sheet';
 import './style.css';
 
-type View = 'diagram' | 'rows' | 'sql';
-const VIEWS: View[] = ['diagram', 'rows', 'sql'];
+type View = 'diagram' | 'rows' | 'sql' | 'sheet';
+const VIEWS: View[] = ['diagram', 'rows', 'sql', 'sheet'];
 const PAGE_SIZE = 50;
 const MAX_RESULT_ROWS = 1000;
 const LANGUAGE_KEY = 'tc-db:lang';
@@ -43,6 +45,7 @@ let sqlText = '';
 let results: ResultSet[] = [];
 let sqlError = '';
 let busy = false;
+let sheetView: SheetView | null = null;
 
 const status = h('p', { class: 'status', role: 'status', 'aria-live': 'polite' });
 
@@ -373,6 +376,8 @@ function rowsView(): Node[] {
         },
         t('exportCsv'),
       ),
+      sheetView &&
+        h('button', { 'data-key': 'open-sheet', onclick: () => openTableInSheet(table) }, t('openInSheet')),
     ),
     dataTable([h('th', { scope: 'col' }, h('span', { class: 'sr-only' }, t('actions'))), ...headers], body),
     h(
@@ -439,6 +444,17 @@ function sqlView(): Node[] {
           },
           t('exportCsv'),
         ),
+        sheetView &&
+          h(
+            'button',
+            {
+              onclick: () => {
+                sheetView!.addSheetFromRows('SQL', result.columns, result.rows);
+                show('sheet');
+              },
+            },
+            t('openInSheet'),
+          ),
       ),
       dataTable(
         result.columns.map((c) => h('th', { scope: 'col' }, c)),
@@ -555,6 +571,7 @@ function render(): void {
 
   let content: Node[];
   if (view === 'sql') content = sqlView();
+  else if (view === 'sheet') content = sheetView ? [sheetView.element] : [h('p', { class: 'empty' }, t('loading'))];
   else if (!tables.length) content = [h('p', { class: 'empty' }, t('empty'))];
   else if (view === 'rows') content = rowsView();
   else {
@@ -576,7 +593,47 @@ function render(): void {
   );
   renderedView = view;
   root.replaceChildren(header, tabs(), status, panel);
-  if (focused) root.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus();
+  if (view === 'sheet') sheetView?.update();
+  if (focused) root.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+}
+
+// --- spreadsheet ---
+
+function openTableInSheet(table: Table): void {
+  void task(async () => {
+    const rows = await allRows(db, table);
+    const names = table.columns.map((c) => c.name);
+    sheetView?.addSheetFromRows(
+      table.name,
+      names,
+      rows.map((row) => names.map((n) => row[n] ?? null)),
+    );
+    view = 'sheet';
+    render();
+  });
+}
+
+async function startSheets(): Promise<void> {
+  sheetView = await createSheetView({
+    t,
+    announce: (text, error = false) => {
+      status.classList.toggle('error', error);
+      status.textContent = text;
+    },
+    confirm: confirmAction,
+    tables: () => (db ? tables.map((x) => [tableKey(x.schema, x.name), displayName(x)]) : []),
+    loadTable: (key) => {
+      const table = tables.find((x) => tableKey(x.schema, x.name) === key);
+      if (table) openTableInSheet(table);
+    },
+    saveAsTable: (name, rows) =>
+      void task(async () => {
+        if (!db) throw new Error(t('noDatabase'));
+        const created = await importCsv(db, `${name}.csv`, toCsv(rows));
+        await refresh();
+        status.textContent = t('tableCreated', { name: created });
+      }),
+  });
 }
 
 /** Two tabs writing the same stored database would corrupt it. */
@@ -597,11 +654,14 @@ async function start(): Promise<void> {
     status.textContent = t('locked');
     return;
   }
+  // Sheets live in their own storage, so they work even if the database cannot start.
+  await startSheets().catch((e: unknown) => console.error(e));
   await task(async () => {
     db = await PGlite.create('idb://tc-db');
     void navigator.storage?.persist?.();
     await refresh();
   });
+  if (!db) render();
 }
 
 void start();

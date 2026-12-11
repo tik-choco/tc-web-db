@@ -322,3 +322,229 @@ dialog::backdrop {
     font-size: 16px;
   }
 }
+
+/* --- spreadsheet --- */
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sheet-save {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.sheet-save.failed {
+  color: var(--danger);
+}
+
+.sheet-bar {
+  display: flex;
+  gap: 8px;
+}
+
+.sheet-address {
+  flex: 0 0 auto;
+  min-width: 80px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  font-family: ui-monospace, monospace;
+  text-align: center;
+}
+
+.sheet-formula {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: ui-monospace, monospace;
+}
+
+.sheet-grid {
+  display: grid;
+  grid-template-columns: var(--head-w) minmax(0, 1fr);
+  grid-template-rows: var(--row-h) minmax(0, 1fr);
+  height: min(68vh, 900px);
+  min-height: 240px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.sheet-corner,
+.sheet-colheads,
+.sheet-rowheads {
+  background: var(--bg);
+  overflow: hidden;
+  position: relative;
+}
+
+.sheet-corner {
+  cursor: pointer;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.sheet-colheads {
+  border-bottom: 1px solid var(--line);
+}
+
+.sheet-rowheads {
+  border-right: 1px solid var(--line);
+}
+
+.sheet-heads {
+  position: relative;
+}
+
+.sheet-heads > div {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sheet-colheads .sheet-heads {
+  height: 100%;
+}
+
+.sheet-colheads .sheet-heads > div {
+  top: 0;
+  width: var(--col-w);
+  height: var(--row-h);
+  border-right: 1px solid var(--line);
+}
+
+.sheet-rowheads .sheet-heads > div {
+  left: 0;
+  width: var(--head-w);
+  height: var(--row-h);
+  border-bottom: 1px solid var(--line);
+}
+
+.sheet-heads > .on {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.sheet-body {
+  overflow: auto;
+  position: relative;
+  overscroll-behavior: contain;
+}
+
+.sheet-sizer {
+  position: relative;
+  background-image:
+    linear-gradient(to right, var(--line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+  background-size: var(--col-w) var(--row-h);
+  background-position: -1px -1px;
+  cursor: cell;
+}
+
+.sheet-cell {
+  position: absolute;
+  width: var(--col-w);
+  height: var(--row-h);
+  padding: 0 6px;
+  line-height: var(--row-h);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sheet-cell.num,
+.sheet-cell.bool {
+  text-align: right;
+}
+
+.sheet-cell.bool,
+.sheet-cell.err {
+  text-align: center;
+}
+
+.sheet-cell.err {
+  color: var(--danger);
+}
+
+.sheet-selection,
+.sheet-active {
+  position: absolute;
+  pointer-events: none;
+}
+
+.sheet-selection {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid var(--accent);
+}
+
+.sheet-active {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+/* Always focused while the grid is in use, so typing (and IME input) starts editing. */
+.sheet-input {
+  position: absolute;
+  z-index: 2;
+  width: var(--col-w);
+  height: var(--row-h);
+  min-height: 0;
+  margin: 0;
+  padding: 2px 5px;
+  border: 0;
+  border-radius: 0;
+  resize: none;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  font: inherit;
+  line-height: calc(var(--row-h) - 4px);
+  white-space: pre;
+}
+
+.sheet-input:focus-visible {
+  outline: none;
+}
+
+.sheet-input.editing {
+  opacity: 1;
+  pointer-events: auto;
+  background: var(--panel);
+  box-shadow: 0 0 0 2px var(--accent), 0 4px 12px rgb(0 0 0 / 0.2);
+  user-select: text;
+}
+
+.sheet-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sheet-tabs .on {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .sheet-grid {
+    height: 60vh;
+  }
+
+  .sheet-input {
+    font-size: 16px;
+  }
+}
