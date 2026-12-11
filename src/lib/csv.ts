@@ -49,3 +49,8 @@ const cell = (v: CsvValue): string => {
 };
 
 export const toCsv = (rows: CsvValue[][]): string => rows.map((r) => `${r.map(cell).join(',')}\r\n`).join('');
+
+export const BOM = String.fromCharCode(0xfeff);
+
+/** CSV for download. The BOM makes Excel on Windows read it as UTF-8. */
+export const toCsvFile = (rows: CsvValue[][]): string => BOM + toCsv(rows);

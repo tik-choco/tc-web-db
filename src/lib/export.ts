@@ -1,6 +1,6 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { pgDump } from '@electric-sql/pglite-tools/pg_dump';
-import { toCsv } from './csv';
+import { toCsvFile } from './csv';
 import { allRows } from './rows';
 import type { Table } from './schema';
 
@@ -17,5 +17,5 @@ export async function exportSql(db: PGlite): Promise<string> {
 export async function exportCsv(db: PGlite, table: Table): Promise<string> {
   const rows = await allRows(db, table);
   const names = table.columns.map((c) => c.name);
-  return toCsv([names, ...rows.map((r) => names.map((n) => r[n] ?? null))]);
+  return toCsvFile([names, ...rows.map((r) => names.map((n) => r[n] ?? null))]);
 }

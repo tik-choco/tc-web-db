@@ -332,6 +332,36 @@ dialog::backdrop {
   min-width: 0;
 }
 
+.sheet-book-name {
+  overflow-wrap: anywhere;
+}
+
+.book-list {
+  display: grid;
+  gap: 4px;
+  max-height: 50vh;
+  margin: 0;
+  padding: 2px;
+  overflow: auto;
+  list-style: none;
+}
+
+.book-list button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.book-list button[aria-current='true'] {
+  border-color: var(--accent);
+}
+
+.book-list small {
+  color: var(--muted);
+}
+
 .sheet-save {
   margin-left: auto;
   color: var(--muted);
@@ -420,7 +450,6 @@ dialog::backdrop {
 
 .sheet-colheads .sheet-heads > div {
   top: 0;
-  width: var(--col-w);
   height: var(--row-h);
   border-right: 1px solid var(--line);
 }
@@ -428,8 +457,34 @@ dialog::backdrop {
 .sheet-rowheads .sheet-heads > div {
   left: 0;
   width: var(--head-w);
-  height: var(--row-h);
   border-bottom: 1px solid var(--line);
+}
+
+/* Grips on the far edge of a header, reaching a little into the next one. */
+.sheet-resize {
+  position: absolute;
+  z-index: 1;
+  touch-action: none;
+}
+
+.sheet-colheads .sheet-resize {
+  top: 0;
+  right: -4px;
+  width: 8px;
+  height: 100%;
+  cursor: col-resize;
+}
+
+.sheet-rowheads .sheet-resize {
+  bottom: -3px;
+  left: 0;
+  width: 100%;
+  height: 6px;
+  cursor: row-resize;
+}
+
+.sheet-resize:hover {
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
 .sheet-heads > .on {
@@ -446,20 +501,30 @@ dialog::backdrop {
 
 .sheet-sizer {
   position: relative;
-  background-image:
-    linear-gradient(to right, var(--line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
-  background-size: var(--col-w) var(--row-h);
-  background-position: -1px -1px;
   cursor: cell;
+}
+
+.sheet-lines > div {
+  position: absolute;
+  background: var(--line);
+  pointer-events: none;
+}
+
+.sheet-lines > .v {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.sheet-lines > .h {
+  left: 0;
+  right: 0;
+  height: 1px;
 }
 
 .sheet-cell {
   position: absolute;
-  width: var(--col-w);
-  height: var(--row-h);
   padding: 0 6px;
-  line-height: var(--row-h);
   white-space: pre;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -499,8 +564,6 @@ dialog::backdrop {
 .sheet-input {
   position: absolute;
   z-index: 2;
-  width: var(--col-w);
-  height: var(--row-h);
   min-height: 0;
   margin: 0;
   padding: 2px 5px;
@@ -546,5 +609,189 @@ dialog::backdrop {
 
   .sheet-input {
     font-size: 16px;
+  }
+}
+
+/* --- search, filters, menus --- */
+
+.sheet-find {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.sheet-find[hidden],
+.sheet-find > .toolbar[hidden],
+.sheet-filter-bar[hidden] {
+  display: none;
+}
+
+.sheet-find input[type='text'] {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.find-count {
+  min-width: 6em;
+  color: var(--muted);
+}
+
+.note {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  overflow-wrap: anywhere;
+}
+
+label.stacked {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+dialog input[type='text'] {
+  width: 100%;
+}
+
+.menu-list {
+  display: grid;
+  gap: 4px;
+}
+
+.menu-list button {
+  text-align: left;
+}
+
+.filter-values {
+  max-height: 35vh;
+  margin: 8px 0;
+  padding: 4px 8px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.shortcut-list {
+  max-height: 60vh;
+  overflow: auto;
+}
+
+.shortcut-list th {
+  position: static;
+  text-align: left;
+}
+
+.sheet-filter-bar {
+  color: var(--accent);
+}
+
+.sheet-filter-button {
+  position: absolute;
+  z-index: 1;
+  width: 21px;
+  height: 21px;
+  min-height: 0;
+  padding: 0;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.sheet-filter-button.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
+
+.sheet-rowheads .sheet-heads > .filtered {
+  color: var(--accent);
+}
+
+.sheet-menu {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  width: 20px;
+  height: calc(100% - 4px);
+  min-height: 0;
+  padding: 0;
+  line-height: 1;
+  opacity: 0;
+}
+
+.sheet-colheads .sheet-heads > div:hover .sheet-menu,
+.sheet-colheads .sheet-heads > .on .sheet-menu {
+  opacity: 1;
+}
+
+.sheet-body {
+  /* Panning and pinching stay with the browser; double taps are for editing. */
+  touch-action: manipulation;
+  -webkit-overflow-scrolling: touch;
+}
+
+.book-list li.broken {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.book-list li.broken > span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+  color: var(--danger);
+}
+
+.sheet-more-toggle {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .sheet-more-toggle {
+    display: inline-block;
+  }
+
+  .sheet:not(.sheet-expanded) .sheet-more {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  /* iOS zooms into fields with smaller text, on wide screens too. */
+  input,
+  select,
+  textarea,
+  .sheet-input {
+    font-size: 16px;
+  }
+
+  .sheet-colheads .sheet-resize {
+    right: -11px;
+    width: 22px;
+  }
+
+  .sheet-rowheads .sheet-resize {
+    bottom: -7px;
+    height: 14px;
+  }
+
+  .sheet-menu {
+    right: 12px;
+    width: 28px;
+  }
+
+  .sheet-colheads .sheet-heads > div:not(.on) .sheet-menu {
+    display: none;
   }
 }

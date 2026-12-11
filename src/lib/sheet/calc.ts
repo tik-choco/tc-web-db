@@ -1,5 +1,9 @@
+import { DAY_MS, MAX_SERIAL, parseDateInput, partsFromSerial, serialFromYmd } from './date';
 import { FormulaError, parseFormula, type Node, type RefSpan } from './formula';
-import { findSheet, getRaw, parseKey, type Sheet, type Workbook } from './model';
+import { findSheet, getFormat, getRaw, parseKey, type Sheet, type Workbook } from './model';
+import { formatNumber, formatNumeric, formatText, isoFromSerial } from './numfmt';
+
+export { formatNumber };
 
 export class CellError {
   constructor(readonly code: string) {}
@@ -25,13 +29,6 @@ export function literal(raw: string): Value {
   return raw;
 }
 
-/** Up to 15 significant digits, so 0.1 + 0.2 shows as 0.3. */
-export const formatNumber = (n: number): string => {
-  if (!Number.isFinite(n)) return '#NUM!';
-  if (Object.is(n, -0)) return '0';
-  return String(Number(n.toPrecision(15)));
-};
-
 export function display(v: Value): string {
   if (v === null) return '';
   if (typeof v === 'number') return formatNumber(v);
@@ -40,13 +37,34 @@ export function display(v: Value): string {
   return v;
 }
 
+/** A value as shown under a format code. */
+export function formatValue(v: Value, code: string): string {
+  if (typeof v === 'number') return formatNumeric(v, code);
+  if (typeof v === 'string') return formatText(v, code);
+  return display(v);
+}
+
+/** A value as written to CSV and tables: ISO dates, otherwise unrounded and unadorned. */
+export function exportValue(v: Value, code: string): string {
+  return (typeof v === 'number' && code ? isoFromSerial(v, code) : null) ?? display(v);
+}
+
+/** The wall clock of this machine as a serial number, for TODAY and NOW. */
+function nowSerial(): number {
+  const now = Date.now();
+  const local = now - new Date(now).getTimezoneOffset() * 60_000;
+  return serialFromYmd(1970, 1, 1) + local / DAY_MS;
+}
+
 function toNumber(v: Value): number | CellError {
   if (v === null) return 0;
   if (typeof v === 'number') return v;
   if (typeof v === 'boolean') return v ? 1 : 0;
   if (isErr(v)) return v;
   const trimmed = v.trim();
-  return NUMBER.test(trimmed) ? Number(trimmed) : err('#VALUE!');
+  if (NUMBER.test(trimmed)) return Number(trimmed);
+  // Text that reads as a date counts as one in calculations, as in Excel.
+  return parseDateInput(trimmed)?.serial ?? err('#VALUE!');
 }
 
 function toBool(v: Value): boolean | CellError {
@@ -109,6 +127,12 @@ export class Calc {
 
   display(sheetIndex: number, row: number, col: number): string {
     return display(this.value(sheetIndex, row, col));
+  }
+
+  /** What the cell shows, with its number format applied. */
+  shown(sheetIndex: number, row: number, col: number): string {
+    const sheet = this.wb.sheets[sheetIndex]!;
+    return formatValue(this.value(sheetIndex, row, col), getFormat(sheet, row, col));
   }
 
   private warm(sheet: Sheet, index: number): void {
@@ -333,6 +357,47 @@ export class Calc {
       case 'LEN': {
         const text = toText(arg(0));
         return isErr(text) ? text : [...text].length;
+      }
+      case 'TODAY':
+        return args.length ? err('#VALUE!') : Math.floor(nowSerial());
+      case 'NOW':
+        return args.length ? err('#VALUE!') : nowSerial();
+      case 'DATE': {
+        if (args.length !== 3) return err('#VALUE!');
+        const parts: number[] = [];
+        for (let i = 0; i < 3; i++) {
+          const n = toNumber(arg(i));
+          if (isErr(n)) return n;
+          parts.push(Math.floor(n));
+        }
+        let [year, month, day] = parts as [number, number, number];
+        // As in Excel, years below 1900 count from 1900.
+        if (year >= 0 && year < 1900) year += 1900;
+        if (year < 1900 || year > 9999 || Math.abs(month) > 120_000 || Math.abs(day) > MAX_SERIAL) return err('#NUM!');
+        const serial = serialFromYmd(year, month, day);
+        return serial >= 0 && serial <= MAX_SERIAL ? serial : err('#NUM!');
+      }
+      case 'YEAR':
+      case 'MONTH':
+      case 'DAY': {
+        const n = toNumber(arg(0));
+        if (isErr(n)) return n;
+        if (n < 0 || n >= MAX_SERIAL + 1) return err('#NUM!');
+        const d = partsFromSerial(Math.floor(n));
+        return name === 'YEAR' ? d.year : name === 'MONTH' ? d.month : d.day;
+      }
+      case 'TEXT': {
+        if (args.length !== 2) return err('#VALUE!');
+        let v = arg(0) ?? 0;
+        const code = toText(arg(1));
+        if (isErr(code)) return code;
+        if (isErr(v)) return v;
+        if (code === '') return '';
+        if (typeof v === 'string' && v.trim() !== '') {
+          const n = toNumber(v);
+          if (!isErr(n)) v = n;
+        }
+        return formatValue(v, code);
       }
       default:
         return err('#NAME?');

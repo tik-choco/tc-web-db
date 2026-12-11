@@ -2,7 +2,8 @@ import { PGlite } from '@electric-sql/pglite';
 import initSqlJs from 'sql.js';
 import sqlWasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
 import { LANGUAGES, detectLanguage, translate, type Language, type MessageKey } from './i18n';
-import { toCsv } from './lib/csv';
+import { toCsv, toCsvFile } from './lib/csv';
+import { decodeText } from './lib/encoding';
 import { exportCsv, exportSql } from './lib/export';
 import { clearDatabase, importCsv, importSql, type ImportReport } from './lib/import';
 import { importSqlite } from './lib/import-sqlite';
@@ -125,7 +126,7 @@ async function importFile(file: File): Promise<void> {
       const sqlJs = await initSqlJs({ locateFile: () => sqlWasmUrl });
       report = await importSqlite(db, sqlJs, new Uint8Array(await file.arrayBuffer()));
     } else if (/\.csv$/i.test(file.name)) {
-      await importCsv(db, file.name, await file.text());
+      await importCsv(db, file.name, decodeText(new Uint8Array(await file.arrayBuffer())).text);
       status.textContent = t('done');
     } else {
       report = await importSql(db, await file.text());
@@ -440,7 +441,7 @@ function sqlView(): Node[] {
           'button',
           {
             onclick: () =>
-              download('result.csv', toCsv([result.columns, ...result.rows]), 'text/csv;charset=utf-8'),
+              download('result.csv', toCsvFile([result.columns, ...result.rows]), 'text/csv;charset=utf-8'),
           },
           t('exportCsv'),
         ),
