@@ -60,6 +60,13 @@ describe('isReadOnly', () => {
 });
 
 describe('i18n', () => {
+  it('names the retry button in the guidance shown while another tab is open', () => {
+    for (const messages of Object.values(MESSAGES)) {
+      expect(messages.locked).toContain(messages.retry);
+      expect(messages.stillLocked).toContain(messages.retry);
+    }
+  });
+
   it('uses the same placeholders in every language', () => {
     const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
     for (const [key, text] of Object.entries(MESSAGES.ja)) {

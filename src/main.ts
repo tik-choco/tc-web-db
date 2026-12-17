@@ -648,13 +648,25 @@ function acquireLock(): Promise<boolean> {
   });
 }
 
+/** Explains that the app is open elsewhere; resolves once a retry gets the lock. */
+async function waitForRetry(): Promise<void> {
+  const retry = h('button', { type: 'button', class: 'primary' }, t('retry'));
+  status.textContent = t('locked');
+  root.replaceChildren(h('h1', {}, 'TC DB'), status, h('div', { class: 'toolbar' }, retry));
+  for (;;) {
+    // One attempt at a time: a double click must not compete with itself for the lock.
+    await new Promise((resolve) => retry.addEventListener('click', resolve, { once: true }));
+    status.textContent = t('loading');
+    if (await acquireLock()) break;
+    status.textContent = t('stillLocked');
+  }
+  root.replaceChildren(status);
+}
+
 async function start(): Promise<void> {
   document.documentElement.lang = lang;
   root.replaceChildren(status);
-  if (!(await acquireLock())) {
-    status.textContent = t('locked');
-    return;
-  }
+  if (!(await acquireLock())) await waitForRetry();
   // Sheets live in their own storage, so they work even if the database cannot start.
   await startSheets().catch((e: unknown) => console.error(e));
   await task(async () => {
